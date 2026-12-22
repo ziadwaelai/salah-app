@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace Salah
 {
-    /// Usage: Tests.exe times <expected.csv> | rules | ui <last|over|adhan> <shots dir> | idle
+    /// Usage: Tests.exe times <expected.csv> | rules | ui <last|over|adhan> <shots dir> | idle | docs <docs dir>
     static class Tests
     {
         static int failed;
@@ -25,6 +25,7 @@ namespace Salah
             if (a[0] == "rules") Rules();
             if (a[0] == "ui") UiRun(a[1], a[2]);
             if (a[0] == "idle") Idle();
+            if (a[0] == "docs") Docs(a[1]);
             Console.WriteLine(string.Join(" ", a.Take(2).Select(Path.GetFileName)) + (failed == 0 ? ": ok" : ": " + failed + " failed"));
             return failed == 0 ? 0 : 1;
         }
@@ -130,6 +131,53 @@ namespace Salah
             Check(app.Main == null, "closing the window frees it");
             app.ExitThread();
             Directory.Delete(dir, true);
+        }
+
+        // The README's pictures, taken from the screen over a blank backdrop so nothing else is in them.
+        static void Docs(string to)
+        {
+            Directory.CreateDirectory(to);
+            string dir = TempDir();
+            File.WriteAllText(Path.Combine(dir, "answers.txt"), Day[0].Key + "=1\n" + Day[1].Key + "=1");
+            var app = new App(dir, Day[2].Start.AddMinutes(75) - DateTime.UtcNow);
+            foreach (AlertForm f in app.Alerts.ToArray()) f.No.PerformClick();
+            Wait(0.3);
+            using (var back = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, Bounds = Screen.PrimaryScreen.Bounds, BackColor = Color.White, TopMost = true, ShowInTaskbar = false })
+            {
+                back.Show();
+                app.ShowMain();
+                app.Main.TopMost = true;
+                Wait(0.8);
+                Grab(Rectangle.Inflate(app.Main.Bounds, -4, -4), Path.Combine(to, "window.png"));
+                app.Main.ShowSettings(true); Wait(0.3);
+                Grab(Rectangle.Inflate(app.Main.Bounds, -4, -4), Path.Combine(to, "settings.png"));
+                app.Main.Close();
+                using (var card = new AlertForm(new Due { Window = Day[3] }, Screen.PrimaryScreen, 20, delegate { })) { card.Tick(Day[3].Start); card.Show(); Wait(0.3); Grab(card.Bounds, Path.Combine(to, "adhan.png")); }
+            }
+            foreach (int i in new[] { 0, 2, 3, 4 })
+                using (var x = new AlertForm(new Due { LastCall = true, Window = Day[i] }, Screen.PrimaryScreen, 20, delegate { }))
+                {
+                    x.Tick(Day[i].End.AddMinutes(-9)); x.Show(); Wait(0.3);
+                    using (var full = new Bitmap(x.Width, x.Height))
+                    {
+                        x.DrawToBitmap(full, new Rectangle(Point.Empty, x.Size));
+                        using (var small = new Bitmap(1600, 1600 * x.Height / x.Width))
+                        using (Graphics g = Graphics.FromImage(small))
+                        {
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                            g.DrawImage(full, new Rectangle(Point.Empty, small.Size));
+                            small.Save(Path.Combine(to, "alert-" + Day[i].Id.ToString().ToLowerInvariant() + ".png"));
+                        }
+                    }
+                }
+            using (Bitmap icon = IconArt.Draw(192)) icon.Save(Path.Combine(to, "logo.png"));
+            app.ExitThread();
+            Directory.Delete(dir, true);
+        }
+        static void Grab(Rectangle r, string path)
+        {
+            using (var b = new Bitmap(r.Width, r.Height)) using (Graphics g = Graphics.FromImage(b)) { g.CopyFromScreen(r.Location, Point.Empty, r.Size); b.Save(path); }
         }
 
         // Cost in the background after an alert and the window have been opened and closed.
