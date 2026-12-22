@@ -31,7 +31,7 @@ Both stay until you click. They don't take the keyboard, so you can't dismiss on
 Click the crescent in the tray to open it.
 
 - **The current prayer** and how much time is left.
-- **The sun's real path today**, with the five prayers on it. It runs right to left, like the text.
+- **The sun's real path today**, with the five prayers on it.
 - **Today's times.** Tick a prayer when you've prayed it, and Salah won't remind you about it.
 
 The colors follow the current prayer, from the blue of Fajr to the red of Maghrib. Closing the window keeps Salah running. To quit, right-click the crescent and choose **اقفل البرنامج**.

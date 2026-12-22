@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace Salah
 {
-    /// Top: the current prayer over the sun's real path today, right to left, with the five prayers on it.
+    /// Top: the current prayer over the sun's real path today, left to right, with the five prayers on it.
     /// Bottom: the day's list, or the settings.
     class MainForm : Form
     {
@@ -140,7 +140,7 @@ namespace Salah
         PointF At(DateTime t)
         {
             double x = (t - From).TotalMinutes / (To - From).TotalMinutes;
-            return new PointF((float)(W - x * W), (float)(Horizon - Times.Altitude(t, app.City) * pxPerDegree));
+            return new PointF((float)(x * W), (float)(Horizon - Times.Altitude(t, app.City) * pxPerDegree));
         }
         void BuildPath()
         {
