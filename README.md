@@ -18,7 +18,9 @@ It's made for Egypt, the interface is in Egyptian Arabic, and it's tiny: one 50 
 
 **2. Before the time runs out**, if you haven't marked the prayer, the full-screen alert appears on every monitor with a live countdown. Its sun sets as the minutes run out. At Fajr it rises instead, because sunrise is what ends Fajr, and at Isha it's the moon.
 
-**3. Five minutes before the end**, if you closed that alert but still haven't marked the prayer, it comes back one last time.
+**3. Five minutes before the end**, if you closed that alert but still haven't marked the prayer, it comes back one last time. Now it's red, and the countdown is the biggest thing on the screen.
+
+![Final alert: red, with a huge 4:32 countdown and "Asr is about to pass you by, go and pray now"](docs/alert-final.png)
 
 | Fajr | Maghrib | Isha |
 |---|---|---|

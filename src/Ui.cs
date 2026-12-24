@@ -30,6 +30,8 @@ namespace Salah
         public static Color Back(Prayer p) { return Sky[(int)p]; }
         public static Color Fore(Prayer p) { return p == Prayer.Asr ? Ink : Color.White; }
 
+        /// The last minutes look the same for every prayer.
+        public static readonly Color Urgent = Color.FromArgb(184, 28, 36);
         static readonly Color[] Discs = { Color.FromArgb(255, 200, 69), Color.FromArgb(255, 224, 130), Color.FromArgb(232, 88, 38), Color.FromArgb(255, 193, 69), Color.FromArgb(226, 230, 245) };
         /// The sun, or the moon at Isha.
         public static Color Disc(Prayer p) { return Discs[(int)p]; }

@@ -5,6 +5,7 @@ using System.Windows.Forms;
 namespace Salah
 {
     /// Last call: fills the screen, with a sun that sets as the time runs out (at Fajr it rises, as sunrise ends it).
+    /// In the final minutes it turns red and the countdown becomes the big text.
     /// At adhan: a card in the corner. Either way it stays until a button is clicked.
     class AlertForm : Form
     {
@@ -12,14 +13,15 @@ namespace Salah
         readonly Font nameFont, lineFont;
         readonly Rectangle nameBox, lineBox;
         public readonly FlatBtn Yes, No;
-        public string Line;
+        public string Line, Big;
+        public bool Urgent;
         bool answered;
         readonly int lead, horizon, radius, discX;
         int discY = int.MinValue;
 
         public AlertForm(Due d, Screen screen, int leadMinutes, Action<bool> onAnswer)
         {
-            due = d; lead = leadMinutes;
+            due = d; lead = leadMinutes; Big = d.Window.Name;
             bool big = d.LastCall;
             Rectangle area = screen.WorkingArea;
             FormBorderStyle = FormBorderStyle.None;
@@ -63,6 +65,13 @@ namespace Salah
         public void Tick(DateTime now)
         {
             Window w = due.Window;
+            if (due.LastCall && !Urgent && now >= Schedule.FinalCall(w))
+            {
+                Urgent = true;
+                BackColor = Yes.BackColor = No.BackColor = Ui.Urgent;
+                ForeColor = Yes.ForeColor = No.ForeColor = Color.White;
+                Invalidate(true);
+            }
             if (due.LastCall)
             {
                 // Say what closing does: before the final call, the alert will be back.
@@ -71,8 +80,11 @@ namespace Salah
             }
             string s = !due.LastCall ? "الأذان أذّن الساعة " + Ui.Clock(w.Start) + ". قوم صلّي."
                 : now >= w.End ? "وقت " + w.Name + " خرج الساعة " + Ui.Clock(w.End)
+                : Urgent ? w.Name + (w.Id == Prayer.Dhuhr && w.Name == "الجمعة" ? " هتفوتك" : " هيفوتك") + ". قوم صلّي دلوقتي."
                 : "فاضل " + Ui.Countdown(w.End - now) + " على " + w.Until + ". قوم صلّي دلوقتي.";
             if (s != Line) { Line = s; Invalidate(lineBox); }
+            string big = Urgent && now < w.End ? Ui.Countdown(w.End - now) : w.Name;
+            if (big != Big) { Big = big; Invalidate(nameBox); }
             if (due.LastCall)
             {
                 double left = Math.Max(0, Math.Min(1, (w.End - now).TotalMinutes / lead)), up = w.Id == Prayer.Fajr ? 1 - left : left;
@@ -88,11 +100,11 @@ namespace Salah
             {
                 Graphics g = e.Graphics;
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var disc = new SolidBrush(Ui.Disc(due.Window.Id))) g.FillEllipse(disc, discX - radius, discY - radius, 2 * radius, 2 * radius);
+                using (var disc = new SolidBrush(Ui.Disc(Urgent && due.Window.Id != Prayer.Isha ? Prayer.Fajr : due.Window.Id))) g.FillEllipse(disc, discX - radius, discY - radius, 2 * radius, 2 * radius);
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.Default;
-                using (var ground = new SolidBrush(Ui.Ground(due.Window.Id))) g.FillRectangle(ground, 0, horizon, Width, Height - horizon);
+                using (var ground = new SolidBrush(Urgent ? Ui.Mix(Ui.Urgent, Ui.Ink, 0.35) : Ui.Ground(due.Window.Id))) g.FillRectangle(ground, 0, horizon, Width, Height - horizon);
             }
-            Ui.BigText(e.Graphics, due.Window.Name, nameFont, nameBox, ForeColor);
+            Ui.BigText(e.Graphics, Big, nameFont, nameBox, ForeColor);
             Ui.Text(e.Graphics, Line, lineFont, lineBox, ForeColor, TextFormatFlags.Right);
         }
 

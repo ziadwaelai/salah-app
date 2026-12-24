@@ -108,6 +108,7 @@ namespace Salah
             Wait(3);
             Check(!f.IsDisposed && f.Visible && app.Current != null, "alert stays after Alt+F4 and with time passing");
             if (mode != "adhan") Check(f.Line != before, "countdown moves");
+            if (mode == "last") Check(!f.Urgent && f.Big == asr.Name, "the first alert has the normal look");
             if (mode == "over") Check(f.Line.Contains("خرج"), "says the time is out, and stays");
             Shot(f, Path.Combine(shots, "alert-" + mode + ".png"));
             (mode == "last" ? f.Yes : f.No).PerformClick();
@@ -121,8 +122,13 @@ namespace Salah
                 Check(app.Current != null && app.Alerts.Count == Screen.AllScreens.Length, "closed but not prayed: the alert is back 5 minutes before the end");
                 if (app.Alerts.Count > 0)
                 {
-                    Shot(app.Alerts[0], Path.Combine(shots, "alert-final.png"));
-                    app.Alerts[0].No.PerformClick();
+                    AlertForm final = app.Alerts[0];
+                    string left = final.Big;
+                    Check(final.Urgent && left.Contains(":"), "the final alert is urgent, with a big countdown");
+                    Wait(1.2);
+                    Check(final.Big != left, "the big countdown moves");
+                    Shot(final, Path.Combine(shots, "alert-final.png"));
+                    final.No.PerformClick();
                 }
                 Wait(3);
                 Check(app.Current == null, "the final call closes for good");
@@ -174,10 +180,10 @@ namespace Salah
                 app.Main.Close();
                 using (var card = new AlertForm(new Due { Window = Day[3] }, Screen.PrimaryScreen, 20, delegate { })) { card.Tick(Day[3].Start); card.Show(); Wait(0.3); Grab(card.Bounds, Path.Combine(to, "adhan.png")); }
             }
-            foreach (int i in new[] { 0, 2, 3, 4 })
-                using (var x = new AlertForm(new Due { LastCall = true, Window = Day[i] }, Screen.PrimaryScreen, 20, delegate { }))
+            foreach (int i in new[] { 0, 2, 3, 4, 5 }) // 5: the final alert
+                using (var x = new AlertForm(new Due { LastCall = true, Window = Day[i == 5 ? 2 : i] }, Screen.PrimaryScreen, 20, delegate { }))
                 {
-                    x.Tick(Day[i].End.AddMinutes(-9)); x.Show(); Wait(0.3);
+                    x.Tick(i == 5 ? Day[2].End.AddSeconds(-272) : Day[i].End.AddMinutes(-9)); x.Show(); Wait(0.3);
                     using (var full = new Bitmap(x.Width, x.Height))
                     {
                         x.DrawToBitmap(full, new Rectangle(Point.Empty, x.Size));
@@ -187,7 +193,7 @@ namespace Salah
                             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                             g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
                             g.DrawImage(full, new Rectangle(Point.Empty, small.Size));
-                            small.Save(Path.Combine(to, "alert-" + Day[i].Id.ToString().ToLowerInvariant() + ".png"));
+                            small.Save(Path.Combine(to, "alert-" + (i == 5 ? "final" : Day[i].Id.ToString().ToLowerInvariant()) + ".png"));
                         }
                     }
                 }
