@@ -45,9 +45,9 @@ namespace Salah
 
             Font btnFont = Ui.Font(btnH * 0.4f, true);
             Yes = Btn(big ? "صليت" : "هقوم أصلي", true, btnFont, btnH);
-            No = Btn(big ? "اقفل التنبيه" : "فكّرني بعدين", false, btnFont, btnH);
+            No = Btn("فكّرني بعدين", false, btnFont, btnH);
             Yes.Location = new Point(w - pad - Yes.Width, lineBox.Bottom + gap);
-            No.Location = new Point(Yes.Left - btnH / 3 - No.Width, Yes.Top);
+            PlaceNo();
             Yes.Click += delegate { answered = true; onAnswer(true); };
             No.Click += delegate { answered = true; onAnswer(false); };
             Controls.Add(Yes); Controls.Add(No);
@@ -58,9 +58,17 @@ namespace Salah
             return new FlatBtn { Text = text, Filled = filled, Font = f, BackColor = BackColor, ForeColor = ForeColor, Size = new Size(TextRenderer.MeasureText(text, f).Width + h, h) };
         }
 
+        void PlaceNo() { No.Location = new Point(Yes.Left - Yes.Height / 3 - No.Width, Yes.Top); }
+
         public void Tick(DateTime now)
         {
             Window w = due.Window;
+            if (due.LastCall)
+            {
+                // Say what closing does: before the final call, the alert will be back.
+                string no = now < Schedule.FinalCall(w) ? "فكّرني تاني قبلها بـ " + Ui.Minutes(Schedule.FinalMinutes) : "اقفل التنبيه";
+                if (no != No.Text) { No.Text = no; No.Width = TextRenderer.MeasureText(no, No.Font).Width + No.Height; PlaceNo(); }
+            }
             string s = !due.LastCall ? "الأذان أذّن الساعة " + Ui.Clock(w.Start) + ". قوم صلّي."
                 : now >= w.End ? "وقت " + w.Name + " خرج الساعة " + Ui.Clock(w.End)
                 : "فاضل " + Ui.Countdown(w.End - now) + " على " + w.Until + ". قوم صلّي دلوقتي.";

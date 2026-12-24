@@ -18,11 +18,13 @@ It's made for Egypt, the interface is in Egyptian Arabic, and it's tiny: one 50 
 
 **2. Before the time runs out**, if you haven't marked the prayer, the full-screen alert appears on every monitor with a live countdown. Its sun sets as the minutes run out. At Fajr it rises instead, because sunrise is what ends Fajr, and at Isha it's the moon.
 
+**3. Five minutes before the end**, if you closed that alert but still haven't marked the prayer, it comes back one last time.
+
 | Fajr | Maghrib | Isha |
 |---|---|---|
 | ![Fajr alert](docs/alert-fajr.png) | ![Maghrib alert](docs/alert-maghrib.png) | ![Isha alert](docs/alert-isha.png) |
 
-Both stay until you click. They don't take the keyboard, so you can't dismiss one by accident while typing, and Alt+F4 doesn't close them.
+They all stay until you click. They don't take the keyboard, so you can't dismiss one by accident while typing, and Alt+F4 doesn't close them.
 
 ## The window
 
@@ -110,7 +112,7 @@ To run the tests:
 powershell -ExecutionPolicy Bypass -File build.ps1 -Test
 dist\Tests.exe times test\expected.csv   # times match the adhan library to the minute
 dist\Tests.exe rules                     # the right reminder at the right moment
-dist\Tests.exe ui last shots             # the real alert with a pretend clock (also: over, adhan)
+dist\Tests.exe ui last shots             # the real alert with a pretend clock (also: again, over, adhan)
 dist\Tests.exe idle                      # memory and CPU in the background
 dist\Tests.exe docs docs                 # retake the README pictures
 ```

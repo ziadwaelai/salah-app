@@ -78,7 +78,7 @@ namespace Salah
             if (Current != null) wait = 1000;
             else
                 foreach (Window x in day)
-                    foreach (DateTime t in new[] { x.Start, x.End, x.End.AddMinutes(-Lead) })
+                    foreach (DateTime t in new[] { x.Start, x.End, x.End.AddMinutes(-Lead), Schedule.FinalCall(x) })
                         if (t > now) wait = Math.Min(wait, (t - now).TotalMilliseconds + 20);
             timer.Stop();
             timer.Interval = Math.Max(20, (int)wait);
@@ -106,7 +106,10 @@ namespace Salah
         {
             Due d = Current;
             if (d == null) return;
-            Mark(d.Window, yes ? Answer.Prayed : d.LastCall ? Answer.ClosedLastCall : Answer.LaterAtAdhan, true);
+            Answer a = yes ? Answer.Prayed : d.LastCall ? Answer.ClosedLastCall : Answer.LaterAtAdhan;
+            // Closed in the last minutes: that was the final call, so it doesn't come back.
+            if (!yes && d.LastCall && Now >= Schedule.FinalCall(d.Window)) a |= Answer.ClosedFinalCall;
+            Mark(d.Window, a, true);
             // Let the click finish before its window goes away.
             foreach (AlertForm f in Alerts) f.Hide();
             ui.Post(delegate { CloseAlerts(); Tick(); }, null);

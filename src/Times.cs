@@ -124,12 +124,16 @@ namespace Salah
         public bool Contains(DateTime utc) { return utc >= Start && utc < End; }
     }
 
-    [Flags] public enum Answer { None = 0, Prayed = 1, LaterAtAdhan = 2, ClosedLastCall = 4 }
+    [Flags] public enum Answer { None = 0, Prayed = 1, LaterAtAdhan = 2, ClosedLastCall = 4, ClosedFinalCall = 8 }
 
     public class Due { public bool LastCall; public Window Window; }
 
     public static class Schedule
     {
+        /// If the full-screen alert was closed without praying, it comes back once, this many minutes before the end.
+        public const int FinalMinutes = 5;
+        public static DateTime FinalCall(Window w) { return w.End.AddMinutes(-FinalMinutes); }
+
         static readonly string[] Names = { "الفجر", "الظهر", "العصر", "المغرب", "العشاء" };
         static readonly TimeZoneInfo Egypt = TimeZoneInfo.FindSystemTimeZoneById("Egypt Standard Time");
         public static DateTime ToCairo(DateTime utc) { return TimeZoneInfo.ConvertTimeFromUtc(utc, Egypt); }
@@ -167,6 +171,7 @@ namespace Salah
             if (w == null) return null;
             Answer a; answers.TryGetValue(w.Key, out a);
             if ((a & Answer.Prayed) != 0) return null;
+            if (utc >= FinalCall(w)) return (a & Answer.ClosedFinalCall) != 0 ? null : new Due { LastCall = true, Window = w };
             if (utc >= w.End.AddMinutes(-lead)) return (a & Answer.ClosedLastCall) != 0 ? null : new Due { LastCall = true, Window = w };
             return atAdhan && (a & Answer.LaterAtAdhan) == 0 ? new Due { Window = w } : null;
         }

@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace Salah
 {
-    /// Usage: Tests.exe times <expected.csv> | rules | ui <last|over|adhan> <shots dir> | idle | docs <docs dir>
+    /// Usage: Tests.exe times <expected.csv> | rules | ui <last|again|over|adhan> <shots dir> | idle | docs <docs dir>
     static class Tests
     {
         static int failed;
@@ -65,7 +65,14 @@ namespace Salah
                 var ans = new Dictionary<string, Answer> { { w.Key, Answer.Prayed } };
                 Check(due(w.End.AddMinutes(-5), true, ans) == null, w.Key + " prayed: no reminder");
                 ans[w.Key] = Answer.ClosedLastCall;
-                Check(due(w.End.AddMinutes(-5), true, ans) == null, w.Key + " closed: no reminder");
+                Check(due(w.End.AddMinutes(-5).AddSeconds(-1), true, ans) == null, w.Key + " closed: quiet until the final call");
+                d = due(w.End.AddMinutes(-5), true, ans);
+                Check(d != null && d.LastCall && d.Window.Key == w.Key, w.Key + " closed but not prayed: back 5 minutes before the end");
+                ans[w.Key] = Answer.ClosedLastCall | Answer.ClosedFinalCall;
+                Check(due(w.End.AddMinutes(-4), true, ans) == null, w.Key + " final call closed: no more reminders");
+                ans[w.Key] = Answer.ClosedLastCall | Answer.Prayed;
+                Check(due(w.End.AddMinutes(-5), true, ans) == null, w.Key + " prayed after the first alert: no final call");
+                Check(Schedule.DueAt(w.End.AddMinutes(-5), Cairo, 5, false, none).LastCall, w.Key + " works with the 5-minute setting");
                 ans[w.Key] = Answer.LaterAtAdhan;
                 Check(due(w.Start, false, none) == null, w.Key + " adhan reminder is off by default");
                 Check(!due(w.Start, true, none).LastCall, w.Key + " adhan reminder when on");
@@ -86,7 +93,7 @@ namespace Salah
             Directory.CreateDirectory(shots);
             string dir = TempDir();
             Window asr = Day[2];
-            DateTime at = mode == "last" ? asr.End.AddMinutes(-9) : mode == "over" ? asr.End.AddSeconds(-3) : asr.Start.AddMinutes(1);
+            DateTime at = mode == "last" ? asr.End.AddMinutes(-9) : mode == "again" ? asr.End.AddMinutes(-5).AddSeconds(-9) : mode == "over" ? asr.End.AddSeconds(-3) : asr.Start.AddMinutes(1);
             File.WriteAllText(Path.Combine(dir, "settings.txt"), "city=cairo\nlead=10\natAdhan=" + (mode == "adhan" ? 1 : 0));
             IntPtr focus = GetForegroundWindow();
             var app = new App(dir, at - DateTime.UtcNow);
@@ -105,9 +112,22 @@ namespace Salah
             Shot(f, Path.Combine(shots, "alert-" + mode + ".png"));
             (mode == "last" ? f.Yes : f.No).PerformClick();
             Wait(1.5);
-            Check(app.Current == null && app.Alerts.Count == 0 && f.IsDisposed, "answer closes it for good");
-            Answer want = mode == "last" ? Answer.Prayed : mode == "over" ? Answer.ClosedLastCall : Answer.LaterAtAdhan;
+            Check(app.Current == null && app.Alerts.Count == 0 && f.IsDisposed, "answer closes it");
+            Answer want = mode == "last" ? Answer.Prayed : mode == "again" ? Answer.ClosedLastCall : mode == "over" ? Answer.ClosedLastCall | Answer.ClosedFinalCall : Answer.LaterAtAdhan;
             Check(File.ReadAllText(Path.Combine(dir, "answers.txt")).Trim() == asr.Key + "=" + (int)want, "answer is saved");
+            if (mode == "again")
+            {
+                Wait(5);
+                Check(app.Current != null && app.Alerts.Count == Screen.AllScreens.Length, "closed but not prayed: the alert is back 5 minutes before the end");
+                if (app.Alerts.Count > 0)
+                {
+                    Shot(app.Alerts[0], Path.Combine(shots, "alert-final.png"));
+                    app.Alerts[0].No.PerformClick();
+                }
+                Wait(3);
+                Check(app.Current == null, "the final call closes for good");
+                Check(File.ReadAllText(Path.Combine(dir, "answers.txt")).Trim() == asr.Key + "=12", "final answer is saved");
+            }
             app.ShowMain();
             Wait(0.5);
             Shot(app.Main, Path.Combine(shots, "main-" + mode + ".png"));
